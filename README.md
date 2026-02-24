@@ -1,0 +1,1 @@
+Converts a ZIP file of images into an Excel file with filenames in one column and embedded image previews in the next column, entirely in the browser.
