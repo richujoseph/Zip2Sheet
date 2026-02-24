@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>ZIP Images to Excel</title>
+    <meta charset="UTF-8">
+
+    <!-- Libraries -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.3.0/exceljs.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+
+    <style>
+        body { font-family: Arial; padding: 40px; }
+        button { padding: 10px 20px; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+<h2>Upload ZIP (Images → Excel)</h2>
+<input type="file" id="zipInput" accept=".zip" />
+<br><br>
+<button onclick="processZip()">Generate Excel</button>
+
+<script>
+async function processZip() {
+    const fileInput = document.getElementById("zipInput");
+    if (!fileInput.files.length) {
+        alert("Upload a ZIP file first.");
+        return;
+    }
+
+    const zip = new JSZip();
+    const content = await zip.loadAsync(fileInput.files[0]);
+
+    const workbook = new ExcelJS.Workbook();
+    const worksheet = workbook.addWorksheet("Images");
+
+    worksheet.columns = [
+        { header: "Name", key: "name", width: 30 },
+        { header: "Image", key: "image", width: 25 }
+    ];
+
+    let rowIndex = 2;
+
+    for (const filename of Object.keys(content.files)) {
+        const file = content.files[filename];
+
+        if (!file.dir && /\.(jpg|jpeg|png)$/i.test(filename)) {
+
+            const imageBuffer = await file.async("base64");
+
+            const nameWithoutExt = filename.split("/").pop().replace(/\.[^/.]+$/, "");
+
+            worksheet.addRow({ name: nameWithoutExt });
+
+            const imageId = workbook.addImage({
+                base64: "data:image/png;base64," + imageBuffer,
+                extension: filename.split('.').pop()
+            });
+
+            worksheet.addImage(imageId, {
+                tl: { col: 1, row: rowIndex - 1 },
+                ext: { width: 100, height: 100 }
+            });
+
+            worksheet.getRow(rowIndex).height = 80;
+            rowIndex++;
+        }
+    }
+
+    const buffer = await workbook.xlsx.writeBuffer();
+    saveAs(new Blob([buffer]), "output.xlsx");
+}
+</script>
+
+</body>
+</html>
